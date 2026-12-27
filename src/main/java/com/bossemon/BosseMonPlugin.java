@@ -11,8 +11,7 @@ import javax.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.events.ActorDeath;
-import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.*;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -47,6 +46,8 @@ public class BosseMonPlugin extends Plugin
 	@Inject
 	PlayerCollectionService playerCollectionService;
 
+	private Player currentPlayer;
+
 	// TODO: use this for persisting data in the database/JSON file.
 	private long accountHash;
 
@@ -56,11 +57,8 @@ public class BosseMonPlugin extends Plugin
 	protected void startUp() throws Exception
 	{
 		// TODO: fetch collected monsters here. If it fails, run from a local file. <-- double check if needed.
-		log.debug("Example started!");
+		log.debug("BosseMon plugin initiated!");
 		bossemonService.populate();
-		String username = client.getLocalPlayer().getName();
-		playerCollectionService.populate(String.valueOf(accountHash), username);
-
 	}
 
 	@Override
@@ -74,11 +72,21 @@ public class BosseMonPlugin extends Plugin
 	{
 		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
 		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "BossDex says " + bosseMonConfig.greeting(), null);
 			this.accountHash = client.getAccountHash();
 			this.interactionManager = new InteractionManager(client, itemManager);
-			log.debug("Account hash: " + accountHash);
 		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick gameTick)
+	{
+		Player player = client.getLocalPlayer();
+		if (player != currentPlayer || currentPlayer == null)
+		{
+			currentPlayer = player;
+			playerCollectionService.populate(String.valueOf(accountHash), currentPlayer.getName());
+		}
+
 	}
 
 	// TODO: Event for when rolling dice for the monster to be caught!
@@ -87,6 +95,8 @@ public class BosseMonPlugin extends Plugin
 	{
 
 		NPC actorNpc = (NPC) actorDeath.getActor();
+		Player playerr = client.getLocalPlayer();
+		if (playerr != null) log.debug(playerr.getName());
 		boolean theKilla = actorNpc.getInteracting() == client.getLocalPlayer();
 
 		// TODO: Ensures that this only triggers if it is the player themselves that kill the mob.
