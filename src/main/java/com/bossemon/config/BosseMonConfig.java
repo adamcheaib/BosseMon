@@ -18,12 +18,28 @@ public interface BosseMonConfig extends Config
 	}
 
 	@ConfigItem(
-			keyName="akosdskad",
-			name="QWUQEUQWE",
+			keyName = "akosdskad",
+			name = "QWUQEUQWE",
 			description = "aoskdaoskd"
 	)
 	default String hoho()
 	{
 		return "HOHO NIQ";
+	}
+
+	@ConfigItem(keyName = "qwe", name = "nada", description = "nada")
+	default String msgAlreadyInCollection(String name)
+	{
+		return "§4You already have " + name + " in your collection!";
+	}
+
+	default String msgYouCaught(String name)
+	{
+		return "§2" + name + " has been added to your collection!";
+	}
+
+	default String msgYouFailed(String name)
+	{
+		return "§cYou failed to catch " + name + "!";
 	}
 }

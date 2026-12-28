@@ -38,7 +38,7 @@
   "Goblin": {
     "id": 7,
     "name": "Goblin",
-    "weakness": "STAB",
+    "weakness": "SLASH",
     "attackStyle": "SLASH"
   }
 }

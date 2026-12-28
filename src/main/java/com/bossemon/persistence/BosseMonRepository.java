@@ -59,7 +59,6 @@ public class BosseMonRepository
 	{
 		for (String key : allWildBosseMons.keySet())
 		{
-			log.debug("The current Wild BosseMon is: " + allWildBosseMons.get(key).getName());
 			if (allWildBosseMons.get(key).getId() == id) return allWildBosseMons.get(key);
 		}
 

@@ -17,6 +17,8 @@ import java.util.HashMap;
 @Slf4j
 public class InteractionManager
 {
+	private CatchCalculator catchCalculator = new CatchCalculator();
+
 	private ItemManager itemManager;
 
 	/**
@@ -30,28 +32,31 @@ public class InteractionManager
 		this.itemManager = itemManager;
 	}
 
-
-	public boolean canBeCaught(Player player, WildBosseMon WildBosseMon)
-	{
-		// TODO: What skills should be taken into consideration?
-		// Attack, Strength, Ranged? Slayer and Prayer should be used as bonuses
-		// TODO: also needs a fixed value that rolls.
-		int wcLevel = client.getRealSkillLevel(Skill.WOODCUTTING);
-		client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Adam: " + wcLevel, null);
-
-		return false;
-	}
-
-	public void catchBosseMon()
+	public boolean tryCatchBosseMon(WildBosseMon wildBosseMon)
 	{
 		Item equippedMainHand = getEquippedWeapon();
 		BosseMonAttackStyles attackType = getMainWeaponAttackStyle();
+		int weaponModifier = 0;
+
+		if (attackType == wildBosseMon.getWeakness())
+		{
+			weaponModifier = equippedMainHand != null ? 5 : 8;
+		}
+
+		int roll = catchCalculator.roll();
+		double chance = catchCalculator.calculateChance(wildBosseMon.getCombatLevel(), weaponModifier);
+
+		client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "You rolled " + roll + "/" + (int) chance, null);
+
+		return chance >= roll;
 	}
 
 	private Item getEquippedWeapon()
 	{
 		ItemContainer equippedGear = client.getItemContainer(InventoryID.EQUIPMENT);
 		Item equippedMainHand = equippedGear.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+
+		String itemName = equippedMainHand != null ? getEquippedItemName(equippedMainHand) : "Bare handed";
 
 		if (equippedMainHand == null) log.debug("Nothing equipped in main hand!");
 
@@ -60,6 +65,7 @@ public class InteractionManager
 
 	private String getEquippedItemName(Item item)
 	{
+		if (item == null) return "Bare-handed";
 		ItemComposition itemComposition = client.getItemDefinition(item.getId());
 		return itemComposition.getName();
 	}
@@ -103,8 +109,4 @@ public class InteractionManager
 		}
 	}
 
-	private double calculateChanceToCatch(WildBosseMon wildBosseMonster, BosseMonAttackStyles attackStyle)
-	{
-		return 0;
-	}
 }

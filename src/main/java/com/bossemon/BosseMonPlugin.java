@@ -1,6 +1,8 @@
 package com.bossemon;
 
 import com.bossemon.config.BosseMonConfig;
+import com.bossemon.config.FeedbackMsg;
+import com.bossemon.logic.CatchCalculator;
 import com.bossemon.logic.InteractionManager;
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
@@ -49,7 +51,10 @@ public class BosseMonPlugin extends Plugin
 	private BossemonService bossemonService;
 
 	@Inject
-	PlayerCollectionService playerCollectionService;
+	private PlayerCollectionService playerCollectionService;
+
+	@Inject
+	private CatchCalculator catchCalculator;
 
 	private Player player;
 
@@ -69,7 +74,7 @@ public class BosseMonPlugin extends Plugin
 	@Override
 	protected void shutDown() throws Exception
 	{
-		log.debug("Example stopped!");
+		log.debug("BosseMon stopped!");
 	}
 
 
@@ -77,6 +82,7 @@ public class BosseMonPlugin extends Plugin
 	{
 		if (player != this.player || this.player == null)
 		{
+			client.addChatMessage(ChatMessageType.CLAN_CHAT, "", "This plugin would not have been made possible without the love and support from Sup3r Z1ko", "The Gods of Runescape");
 			String accountHashStr = String.valueOf(accountHash);
 			this.player = player;
 			playerCollectionService.populate(accountHashStr);
@@ -93,7 +99,9 @@ public class BosseMonPlugin extends Plugin
 					WildBosseMon wildBosseMon = bossemonService.getBosseMonOnId(collectedBosseMon.getId());
 					playerCollectionService.loadAllDataForCollectedBosseMons(wildBosseMon, collectedBosseMon);
 				}
-			} else {
+			}
+			else
+			{
 				String username = client.getLocalPlayer().getName();
 				playerCollectionService.createNewUser(accountHashStr, username);
 			}
@@ -117,6 +125,8 @@ public class BosseMonPlugin extends Plugin
 
 		String actorName = deadNpc.getName();
 		WildBosseMon bossemon = bossemonService.getBosseMonOnName(actorName);
+		bossemon.setCombatLevel(deadNpc.getCombatLevel());
+
 
 		if (bossemon == null)
 		{
@@ -124,20 +134,29 @@ public class BosseMonPlugin extends Plugin
 			return;
 		}
 
-		boolean playerAlreadyHas = playerCollectionService.checkIfPlayerHasBosseMon(currentPlayerCollection, bossemon);
-
-		if (!playerAlreadyHas)
+		if (interactionManager.tryCatchBosseMon(bossemon))
 		{
-			CollectedBosseMon newBosseMon = new CollectedBosseMon(bossemon, 1, 0, 100);
-			playerCollectionService.addBossemonToPlayerCollection(currentPlayerCollection, newBosseMon);
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", bossemon.getName() + " was added to your collection!", "BosseMonPlugin");
-			playerCollectionService.saveAllPlayersCollections();
+			boolean playerAlreadyHasBosseMon = playerCollectionService.checkIfPlayerHasBosseMon(currentPlayerCollection, bossemon);
+
+			if (!playerAlreadyHasBosseMon)
+			{
+				CollectedBosseMon newBosseMon = new CollectedBosseMon(bossemon, 1, 0, 100);
+				playerCollectionService.addBossemonToPlayerCollection(currentPlayerCollection, newBosseMon);
+				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", FeedbackMsg.msgYouCaught(bossemon.getName()), null);
+				playerCollectionService.saveAllPlayersCollections();
+			}
+			else
+			{
+				log.debug(FeedbackMsg.msgAlreadyInCollection(deadNpc.getName()));
+				// TODO: add fragmentation logic here.
+			}
 		}
 		else
 		{
-			log.debug("Player already has " + deadNpc.getName() + " in their collection!");
-			// TODO: add fragmentation logic here.
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", FeedbackMsg.msgYouFailed(deadNpc.getName()), null);
 		}
+
+
 	}
 
 
@@ -147,7 +166,6 @@ public class BosseMonPlugin extends Plugin
 		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
 		{
 			this.accountHash = client.getAccountHash();
-			client.addChatMessage(ChatMessageType.CLAN_CHAT, "", "This plugin would not have been made possible without the love and support from Sup3r Z1ko", "The Gods of Runescape");
 			this.interactionManager = new InteractionManager(client, itemManager);
 		}
 	}
@@ -169,19 +187,7 @@ public class BosseMonPlugin extends Plugin
 
 		// TODO: Ensures that this only triggers if it is the player themselves that kill the mob.
 		// TODO: Needs to be implemented so that it is the player themselves or a party member!
-		if (checkIfPlayerIsKiller(currentPlayer, deadNpc))
-		{
-			checkIfNewBosseMon(deadNpc);
-
-//			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "You are da killa!", null);
-//			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", actorDeath.getActor().getName() + " died peacefully", null);
-//			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", deadNpc.getId() + " died peacefully", null);
-
-//			String killer = deadNpc.getInteracting().getName();
-//			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", deadNpc.getId() + " died peacefully by " + killer, null);
-		}
-
-		interactionManager.catchBosseMon();
+		if (checkIfPlayerIsKiller(currentPlayer, deadNpc)) checkIfNewBosseMon(deadNpc);
 	}
 
 	@Provides
