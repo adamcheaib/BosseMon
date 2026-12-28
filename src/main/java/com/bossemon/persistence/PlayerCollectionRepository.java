@@ -2,126 +2,59 @@ package com.bossemon.persistence;
 
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
-import com.bossemon.model.mapper.BossemonMapper;
-import com.bossemon.model.mapper.PlayerCollectionMapper;
-import com.bossemon.service.BossemonService;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonIOException;
 import com.google.gson.reflect.TypeToken;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.inject.Inject;
-import java.io.*;
-import java.net.URL;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.stream.Collectors;
 
 @Slf4j
 public class PlayerCollectionRepository
 {
-	private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-	private HashMap<String, PlayerCollectionDocument> allPlayersCollectionsDocument;
-	private HashMap<String, PlayerCollection> allPlayersCollections;
-	private PlayerCollection currentPlayerCollection;
+	@Setter
+	private HashMap<String, PlayerCollection> allPlayersCollections = new HashMap<>();
+
 	private final String FILE_NAME = "/playerCollection.json";
+	private final BosseMonJsonHandler jsonHandler = new BosseMonJsonHandler(FILE_NAME);
 
-	@Inject
-	private BossemonMapper bossemonMapper;
-
-	@Inject
-	private BossemonService bossemonService;
-
-	@Inject
-	private PlayerCollectionMapper playerCollectionMapper;
-
-	URL url = getClass().getResource(FILE_NAME);
-
-	public void populate(String accountHash, String username)
+	public void readAllPlayerData(String accountHash)
 	{
-		try (Reader reader = new FileReader(url.getPath()))
+		try
 		{
-			allPlayersCollectionsDocument = gson.fromJson(reader, new TypeToken<HashMap<String, PlayerCollectionDocument>>()
+			log.debug("Loading all player collections!");
+
+			Type type = new TypeToken<HashMap<String, PlayerCollection>>()
 			{
-			}.getType());
+			}.getType();
 
-			for (String key : allPlayersCollectionsDocument.keySet())
-			{
-				PlayerCollection convertedPlayerCollection = playerCollectionMapper.toPlayerCollection(allPlayersCollectionsDocument.get(key));
-				allPlayersCollections.put(key, convertedPlayerCollection);
-			}
-
-			loadPlayerData(accountHash, username);
-
-		} catch (FileNotFoundException e)
+			allPlayersCollections = jsonHandler.readJson(type);
+		} catch (Exception e)
 		{
-			throw new RuntimeException(e);
-		} catch (IOException e)
-		{
-			throw new RuntimeException(e);
+			throw new RuntimeException(e.getMessage());
 		}
 	}
 
-	private void loadPlayerData(String accountHash, String username)
-	{
-
-		if (checkIfPlayerExists(accountHash))
-		{
-			log.debug("Player exists. Loading user info!");
-			loadCollectedBosseMons(accountHash, username);
-
-		}
-		else
-		{
-			log.debug("Player does not exist. Creating entry for user.");
-			createNewUserData(accountHash, username);
-		}
-	}
-
-	private void loadCollectedBosseMons(String accountHash, String username)
-	{
-		ArrayList<CollectedBosseMon> collection = (ArrayList<CollectedBosseMon>) allPlayersCollectionsDocument
-				.get(accountHash).getCollection().stream()
-				.map(bossemonMapper::toCollectedBosseMon)
-				.collect(Collectors.toList());
-
-		currentPlayerCollection = new PlayerCollection(username, collection);
-	}
-
-	private void createNewUserData(String accountHash, String username)
+	public void createNewUserData(String accountHash, String username)
 	{
 		ArrayList<CollectedBosseMon> emptyCollection = new ArrayList<>();
-		currentPlayerCollection = new PlayerCollection(username, emptyCollection);
-		saveUser(accountHash, currentPlayerCollection);
+		PlayerCollection newPlayerCollection = new PlayerCollection(username, emptyCollection);
+		allPlayersCollections.put(accountHash, newPlayerCollection);
+
+		log.debug("New data created for " + username);
+		saveAllPlayersCollections();
 	}
 
-	private boolean checkIfPlayerExists(String accountHash)
+	public boolean checkIfPlayerExists(String accountHash)
 	{
-		return allPlayersCollectionsDocument.containsKey(accountHash);
+		return allPlayersCollections.containsKey(accountHash);
 	}
 
 	// TODO: Persists the user information whilst using the accountHash as key!
-	public void saveUser(String accountHash, PlayerCollection playerCollection)
+	public void saveAllPlayersCollections()
 	{
-		PlayerCollectionDocument playerCollectionDocument = playerCollectionMapper.toJsonFormat(playerCollection);
-
-		allPlayersCollectionsDocument.put(accountHash, playerCollectionDocument);
-
-		try (FileWriter writer = new FileWriter(url.getPath()))
-		{
-			log.debug("Saving user to database!");
-			gson.toJson(allPlayersCollectionsDocument, writer);
-
-		} catch (IOException e)
-		{
-			log.debug("IO Exception during saving process!");
-			throw new RuntimeException(e);
-		} catch (JsonIOException e)
-		{
-			log.debug("JSON IO Exception during saving process!");
-			throw new JsonIOException(e);
-		}
+		jsonHandler.writeData(allPlayersCollections);
 	}
 
 	public PlayerCollection getPlayerCollectionOnHash(String accountHash)

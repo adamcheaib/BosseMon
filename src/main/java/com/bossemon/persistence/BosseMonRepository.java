@@ -1,65 +1,66 @@
 package com.bossemon.persistence;
 
 import com.bossemon.config.BosseMonAttackStyles;
-import com.bossemon.model.BosseMon;
-import com.google.gson.Gson;
+import com.bossemon.model.CollectedBosseMon;
+import com.bossemon.model.WildBosseMon;
 import com.google.gson.reflect.TypeToken;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.IOException;
-import java.io.Reader;
-import java.net.URL;
+import java.lang.reflect.Type;
 import java.util.HashMap;
 
 @Slf4j
 public class BosseMonRepository
 {
-	private final Gson gson = new Gson();
-	private HashMap<String, BosseMon> bossemons;
+	@Getter
+	private HashMap<String, WildBosseMon> allWildBosseMons;
+	private HashMap<String, CollectedBosseMon> collectedBosseMons;
 
-	public void populate()
+	private final String FILE_NAME = "/bossemons.json";
+	private final BosseMonJsonHandler jsonHandler = new BosseMonJsonHandler(FILE_NAME);
+
+	public void readAllBosseMonData()
 	{
-		if (bossemons != null) return;
-
-		URL fileUrl = getClass().getResource("/bossemons.json");
-
-		try (Reader reader = new FileReader(fileUrl.getPath()))
+		Type t = new TypeToken<HashMap<String, WildBosseMon>>()
 		{
-			bossemons = gson.fromJson(reader, new TypeToken<HashMap<String, BosseMon>>()
+		}.getType();
+
+		try
+		{
+			allWildBosseMons = jsonHandler.readJson(t);
+
+			if (allWildBosseMons == null)
 			{
-			}.getType());
-
-		} catch (FileNotFoundException e)
-		{
-			throw new RuntimeException(e);
-		} catch (IOException e)
+				log.debug("No BosseMons were loaded!");
+			}
+		} catch (Exception e)
 		{
 			throw new RuntimeException(e);
 		}
 	}
 
-	public BosseMon getBosseMonOnName(String name)
+	public WildBosseMon getBosseMonOnName(String name)
 	{
-		return bossemons.get(name);
+		return allWildBosseMons.get(name);
 	}
 
 	public BosseMonAttackStyles getBosseMonWeakness(String name)
 	{
-		return bossemons.get(name).getWeakness();
+		return allWildBosseMons.get(name).getWeakness();
 	}
 
 	public BosseMonAttackStyles getBosseMonAttackStyle(String name)
 	{
-		return bossemons.get(name).getAttackStyle();
+		return allWildBosseMons.get(name).getAttackStyle();
 	}
 
-	public BosseMon getBosseMonOnId(int id)
+	public WildBosseMon getBosseMonOnId(int id)
 	{
-		for (String key : bossemons.keySet())
+		for (String key : allWildBosseMons.keySet())
 		{
-			if (bossemons.get(key).getId() == id) return bossemons.get(key);
+			log.debug("The current Wild BosseMon is: " + allWildBosseMons.get(key).getName());
+			if (allWildBosseMons.get(key).getId() == id) return allWildBosseMons.get(key);
 		}
 
 		log.debug("No BosseMon with ID " + id + " was found!");

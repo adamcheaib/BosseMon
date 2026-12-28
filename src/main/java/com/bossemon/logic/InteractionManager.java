@@ -1,7 +1,7 @@
 package com.bossemon.logic;
 
 import com.bossemon.config.BosseMonAttackStyles;
-import com.bossemon.model.BosseMon;
+import com.bossemon.model.WildBosseMon;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.client.game.ItemEquipmentStats;
@@ -31,7 +31,7 @@ public class InteractionManager
 	}
 
 
-	public boolean canBeCaught(Player player, BosseMon BosseMon)
+	public boolean canBeCaught(Player player, WildBosseMon WildBosseMon)
 	{
 		// TODO: What skills should be taken into consideration?
 		// Attack, Strength, Ranged? Slayer and Prayer should be used as bonuses
@@ -103,7 +103,7 @@ public class InteractionManager
 		}
 	}
 
-	private double calculateChanceToCatch(BosseMon bosseMonster, BosseMonAttackStyles attackStyle)
+	private double calculateChanceToCatch(WildBosseMon wildBosseMonster, BosseMonAttackStyles attackStyle)
 	{
 		return 0;
 	}

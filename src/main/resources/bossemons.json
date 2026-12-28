@@ -1,0 +1,44 @@
+{
+  "Ahrim the Blighted": {
+    "id": 1,
+    "name": "Ahrim the Blighted",
+    "weakness": "RANGED",
+    "attackStyle": "MAGIC"
+  },
+  "Karil the Tainted": {
+    "id": 2,
+    "name": "Karil the Tainted",
+    "weakness": "SLASH",
+    "attackStyle": "RANGED"
+  },
+  "Dharok the Wretched": {
+    "id": 3,
+    "name": "Dharok the Wretched",
+    "weakness": "MAGIC",
+    "attackStyle": "SLASH"
+  },
+  "Guthan the Infested": {
+    "id": 4,
+    "name": "Guthan the Infested",
+    "weakness": "MAGIC",
+    "attackStyle": "CRUSH"
+  },
+  "Torag the Corrupted": {
+    "id": 5,
+    "name": "Torag the Corrupted",
+    "weakness": "MAGIC",
+    "attackStyle": "CRUSH"
+  },
+  "Verac the Defiled": {
+    "id": 6,
+    "name": "Verac the Defiled",
+    "weakness": "MAGIC",
+    "attackStyle": "STAB"
+  },
+  "Goblin": {
+    "id": 7,
+    "name": "Goblin",
+    "weakness": "STAB",
+    "attackStyle": "SLASH"
+  }
+}

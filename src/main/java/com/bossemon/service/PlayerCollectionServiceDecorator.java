@@ -1,6 +1,6 @@
 package com.bossemon.service;
 
-// TODO: check if you even need this!
+// TODO: Implement this so it executes the save method after CRUD operations (Except for read).
 public class PlayerCollectionServiceDecorator
 {
 }
