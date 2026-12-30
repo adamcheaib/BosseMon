@@ -1,15 +1,16 @@
 package com.bossemon;
 
 import com.bossemon.config.BosseMonConfig;
-import com.bossemon.config.FeedbackMsg;
+import com.bossemon.config.NotificationMessages;
 import com.bossemon.logic.CatchCalculator;
-import com.bossemon.logic.InteractionManager;
+import com.bossemon.logic.CatchingManager;
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
 import com.bossemon.model.WildBosseMon;
 import com.bossemon.overlay.BosseMonOverlay;
 import com.bossemon.service.BossemonService;
 import com.bossemon.service.PlayerCollectionService;
+import com.bossemon.util.ColoredNotifications;
 import com.google.inject.Provides;
 
 import javax.inject.Inject;
@@ -17,6 +18,8 @@ import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -24,6 +27,7 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+import java.awt.*;
 import java.util.ArrayList;
 
 @Slf4j
@@ -34,6 +38,9 @@ public class BosseMonPlugin extends Plugin
 {
 	@Inject
 	private Client client;
+
+	@Inject
+	private ChatMessageManager chatMessageManager;
 
 	@Inject
 	private BosseMonConfig bosseMonConfig;
@@ -61,7 +68,7 @@ public class BosseMonPlugin extends Plugin
 	// TODO: use this for persisting data in the database/JSON file.
 	private long accountHash;
 
-	private InteractionManager interactionManager;
+	private CatchingManager catchingManager;
 
 	@Override
 	protected void startUp() throws Exception
@@ -82,7 +89,6 @@ public class BosseMonPlugin extends Plugin
 	{
 		if (player != this.player || this.player == null)
 		{
-			client.addChatMessage(ChatMessageType.CLAN_CHAT, "", "This plugin would not have been made possible without the love and support from Sup3r Z1ko", "The Gods of Runescape");
 			String accountHashStr = String.valueOf(accountHash);
 			this.player = player;
 			playerCollectionService.populate(accountHashStr);
@@ -113,8 +119,8 @@ public class BosseMonPlugin extends Plugin
 
 	public boolean checkIfPlayerIsKiller(Player player, NPC npc)
 	{
-		if (player != null) log.debug(this.player.getName());
-		boolean playerIsKiller = npc.getInteracting() == client.getLocalPlayer();
+		boolean playerIsKiller = npc.getInteracting() == player;
+		if (playerIsKiller) log.debug(this.player.getName() + " killed and is attempting to catch " + npc.getName());
 		return playerIsKiller;
 	}
 
@@ -127,38 +133,59 @@ public class BosseMonPlugin extends Plugin
 		WildBosseMon bossemon = bossemonService.getBosseMonOnName(actorName);
 		bossemon.setCombatLevel(deadNpc.getCombatLevel());
 
-
 		if (bossemon == null)
 		{
 			log.debug("Entity is not a valid bossemon");
 			return;
 		}
 
-		if (interactionManager.tryCatchBosseMon(bossemon))
+		if (catchingManager.tryCatchBosseMon(bossemon))
 		{
+			QueuedMessage notificationSuccessRoll = ColoredNotifications.printColoredMessage
+					(
+							NotificationMessages.ROLL_SUCCESS.getMsg(),
+							NotificationMessages.ROLL_SUCCESS.getColor()
+					);
+
+			chatMessageManager.queue(notificationSuccessRoll);
+
 			boolean playerAlreadyHasBosseMon = playerCollectionService.checkIfPlayerHasBosseMon(currentPlayerCollection, bossemon);
 
 			if (!playerAlreadyHasBosseMon)
 			{
 				CollectedBosseMon newBosseMon = new CollectedBosseMon(bossemon, 1, 0, 100);
 				playerCollectionService.addBossemonToPlayerCollection(currentPlayerCollection, newBosseMon);
-				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", FeedbackMsg.msgYouCaught(bossemon.getName()), null);
+
+				QueuedMessage notificationCaught = ColoredNotifications.printColoredMessage
+						(
+								NotificationMessages.YOU_CAUGHT.getFormattedMsg(bossemon.getName()),
+								NotificationMessages.YOU_CAUGHT.getColor()
+						);
+
+				chatMessageManager.queue(notificationCaught);
 				playerCollectionService.saveAllPlayersCollections();
 			}
 			else
 			{
-				log.debug(FeedbackMsg.msgAlreadyInCollection(deadNpc.getName()));
+				QueuedMessage notificationAlreadyInCollection = ColoredNotifications.printColoredMessage
+						(
+								NotificationMessages.ALREADY_IN_COLLECTION.getFormattedMsg(bossemon.getName()),
+								NotificationMessages.ALREADY_IN_COLLECTION.getColor()
+						);
+
+				chatMessageManager.queue(notificationAlreadyInCollection);
 				// TODO: add fragmentation logic here.
 			}
 		}
 		else
 		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", FeedbackMsg.msgYouFailed(deadNpc.getName()), null);
+			QueuedMessage failedRoll = ColoredNotifications.printColoredMessage(
+					NotificationMessages.ROLL_FAILED.getMsg(),
+					NotificationMessages.ROLL_FAILED.getColor()
+			);
+			chatMessageManager.queue(failedRoll);
 		}
-
-
 	}
-
 
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged gameStateChanged)
@@ -166,7 +193,7 @@ public class BosseMonPlugin extends Plugin
 		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
 		{
 			this.accountHash = client.getAccountHash();
-			this.interactionManager = new InteractionManager(client, itemManager);
+			this.catchingManager = new CatchingManager(client, itemManager);
 		}
 	}
 

@@ -3,6 +3,7 @@ package com.bossemon.persistence;
 import com.bossemon.config.BosseMonAttackStyles;
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.WildBosseMon;
+import com.bossemon.util.BossemonJsonHandler;
 import com.google.gson.reflect.TypeToken;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,7 @@ public class BosseMonRepository
 	private HashMap<String, CollectedBosseMon> collectedBosseMons;
 
 	private final String FILE_NAME = "/bossemons.json";
-	private final BosseMonJsonHandler jsonHandler = new BosseMonJsonHandler(FILE_NAME);
+	private final BossemonJsonHandler bossemonJsonHandler = new BossemonJsonHandler(FILE_NAME);
 
 	public void readAllBosseMonData()
 	{
@@ -28,12 +29,15 @@ public class BosseMonRepository
 
 		try
 		{
-			allWildBosseMons = jsonHandler.readJson(t);
+			allWildBosseMons = bossemonJsonHandler.readJson(t);
 
 			if (allWildBosseMons == null)
 			{
 				log.debug("No BosseMons were loaded!");
+				return;
 			}
+
+			log.debug("All BosseMons loaded successfully!");
 		} catch (Exception e)
 		{
 			throw new RuntimeException(e);

@@ -15,7 +15,7 @@ import java.util.HashMap;
  * This class is what handles the main logic of catching a boss etc.
  */
 @Slf4j
-public class InteractionManager
+public class CatchingManager
 {
 	private CatchCalculator catchCalculator = new CatchCalculator();
 
@@ -26,7 +26,7 @@ public class InteractionManager
 	 **/
 	private final Client client;
 
-	public InteractionManager(Client client, ItemManager itemManager)
+	public CatchingManager(Client client, ItemManager itemManager)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
@@ -55,11 +55,6 @@ public class InteractionManager
 	{
 		ItemContainer equippedGear = client.getItemContainer(InventoryID.EQUIPMENT);
 		Item equippedMainHand = equippedGear.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
-
-		String itemName = equippedMainHand != null ? getEquippedItemName(equippedMainHand) : "Bare handed";
-
-		if (equippedMainHand == null) log.debug("Nothing equipped in main hand!");
-
 		return equippedMainHand;
 	}
 

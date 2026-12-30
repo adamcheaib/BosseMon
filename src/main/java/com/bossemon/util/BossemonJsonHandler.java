@@ -1,4 +1,4 @@
-package com.bossemon.persistence;
+package com.bossemon.util;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -12,7 +12,7 @@ import java.lang.reflect.Type;
 import java.net.URL;
 
 @Slf4j
-public class BosseMonJsonHandler
+public class BossemonJsonHandler
 {
 	private String FILE_NAME;
 	private URL url;
@@ -20,7 +20,7 @@ public class BosseMonJsonHandler
 	@Inject
 	private Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().setPrettyPrinting().create();
 
-	public BosseMonJsonHandler(String FILE_NAME)
+	public BossemonJsonHandler(String FILE_NAME)
 	{
 		this.FILE_NAME = FILE_NAME;
 		this.url = getClass().getResource(FILE_NAME);
