@@ -12,7 +12,7 @@ import java.lang.reflect.Type;
 import java.net.URL;
 
 @Slf4j
-public class BossemonJsonHandler
+public class BossemonJsonHandlerUtil
 {
 	private String FILE_NAME;
 	private URL url;
@@ -20,7 +20,7 @@ public class BossemonJsonHandler
 	@Inject
 	private Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().setPrettyPrinting().create();
 
-	public BossemonJsonHandler(String FILE_NAME)
+	public BossemonJsonHandlerUtil(String FILE_NAME)
 	{
 		this.FILE_NAME = FILE_NAME;
 		this.url = getClass().getResource(FILE_NAME);

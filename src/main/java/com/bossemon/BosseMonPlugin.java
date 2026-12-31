@@ -1,7 +1,6 @@
 package com.bossemon;
 
 import com.bossemon.config.BosseMonConfig;
-import com.bossemon.logic.CatchCalculator;
 import com.bossemon.service.ExperienceConverterService;
 import com.bossemon.service.FragmentConverterService;
 import com.bossemon.model.CollectedBosseMon;
@@ -12,7 +11,7 @@ import com.bossemon.service.BosseMonCatchService;
 import com.bossemon.service.BossemonService;
 import com.bossemon.service.EquipmentService;
 import com.bossemon.service.PlayerCollectionService;
-import com.bossemon.util.NotificationsPrinter;
+import com.bossemon.util.NotificationsPrinterUtil;
 import com.google.inject.Provides;
 
 import javax.inject.Inject;
@@ -66,14 +65,11 @@ public class BosseMonPlugin extends Plugin
 
 	private BosseMonCatchService bosseMonCatchService;
 
-	// TODO: potentially remove from here
-	private CatchCalculator catchCalculator;
-
 	private FragmentConverterService fragmentConverterService;
 
 	private ExperienceConverterService experienceConverterService;
 
-	private NotificationsPrinter notificationsPrinter;
+	private NotificationsPrinterUtil notificationsPrinterUtil;
 
 	private Player player;
 
@@ -94,9 +90,48 @@ public class BosseMonPlugin extends Plugin
 		log.debug("BosseMon stopped!");
 	}
 
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged gameStateChanged)
+	{
+		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
+		{
+			log.debug("===== BosseMon Starting! ======");
+			this.accountHash = client.getAccountHash();
+			this.equipmentService = new EquipmentService(itemManager);
+			this.experienceConverterService = new ExperienceConverterService();
+			this.notificationsPrinterUtil = new NotificationsPrinterUtil(chatMessageManager);
+			this.bosseMonCatchService = new BosseMonCatchService(equipmentService, notificationsPrinterUtil);
+			this.fragmentConverterService = new FragmentConverterService();
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick gameTick)
+	{
+		Player player = client.getLocalPlayer();
+		loadData(player);
+	}
+
+	// TODO: Event for when rolling dice for the monster to be caught!
+	@Subscribe
+	public void onActorDeath(ActorDeath actorDeath)
+	{
+		Actor actor = actorDeath.getActor();
+		NPC deadNpc = (NPC) actor;
+		Player currentPlayer = client.getLocalPlayer();
+
+		if (bosseMonCatchService.playerIsKiller(currentPlayer, deadNpc)) catchNewBosseMon(deadNpc);
+	}
+
+	@Provides
+	BosseMonConfig provideBossDexConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(BosseMonConfig.class);
+	}
 
 	public void loadData(Player player)
 	{
+		// Loads data for the first account signing in or when switching account.
 		if (player != this.player || this.player == null)
 		{
 			String accountHashStr = String.valueOf(accountHash);
@@ -127,96 +162,26 @@ public class BosseMonPlugin extends Plugin
 		}
 	}
 
-	public void addBosseMonToPlayerCollection(PlayerCollection playerCollection, CollectedBosseMon newCollectedBosseMon)
-	{
-		playerCollectionService.addBossemonToPlayerCollection(playerCollection, newCollectedBosseMon);
-		notificationsPrinter.printCaught(newCollectedBosseMon.getName());
-		playerCollectionService.saveAllPlayersCollections();
-	}
-
 	public void catchNewBosseMon(NPC deadNpc)
 	{
 		String accountHashStr = String.valueOf(accountHash);
 		PlayerCollection currentPlayerCollection = playerCollectionService.getPlayerCollectionOnHash(accountHashStr);
 
-		String actorName = deadNpc.getName();
-		WildBosseMon wildBosseMon = bossemonService.getBosseMonOnName(actorName);
-		wildBosseMon.setCombatLevel(deadNpc.getCombatLevel());
+		String creatureName = deadNpc.getName();
+		WildBosseMon wildBosseMon = bossemonService.getBosseMonOnName(creatureName);
 
 		if (wildBosseMon == null)
 		{
-			log.debug("Entity is not a valid bossemon");
+			log.debug("Entity is not a valid BosseMon");
 			return;
 		}
+
+		wildBosseMon.setCombatLevel(deadNpc.getCombatLevel());
 
 		ItemContainer equippedGear = client.getItemContainer(InventoryID.EQUIPMENT);
 		Item equippedMainHand = equippedGear.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
 
-		boolean bosseMonCaught = bosseMonCatchService.attemptCatch(wildBosseMon, equippedMainHand);
-		notificationsPrinter.printRoll(bosseMonCatchService.getPreviousRoll(), bosseMonCatchService.getPreviousChance());
-
-		// TODO: move this to BosseMonCatchService
-		// TODO: make to fire the event of onBosseMonCaught
-		if (bosseMonCaught)
-		{
-			notificationsPrinter.printSuccessRoll();
-			boolean bosseMonInCollection = playerCollectionService.bosseMonAlreadyInCollection(currentPlayerCollection, wildBosseMon);
-
-			if (!bosseMonInCollection)
-			{
-				CollectedBosseMon newCollectedBosseMon = new CollectedBosseMon(wildBosseMon, 1, 0, 100);
-				addBosseMonToPlayerCollection(currentPlayerCollection, newCollectedBosseMon);
-			}
-			else
-			{
-				notificationsPrinter.printAlreadyInCollection(wildBosseMon.getName());
-				// TODO: add fragmentation logic here.
-			}
-		}
-		else
-		{
-			notificationsPrinter.printFailedRoll();
-		}
-	}
-
-
-	@Subscribe
-	public void onGameStateChanged(GameStateChanged gameStateChanged)
-	{
-		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
-		{
-			log.debug("===== BosseMon Starting! ======");
-			this.accountHash = client.getAccountHash();
-			this.equipmentService = new EquipmentService(itemManager);
-			this.bosseMonCatchService = new BosseMonCatchService(equipmentService);
-			this.notificationsPrinter = new NotificationsPrinter(chatMessageManager);
-
-		}
-	}
-
-	@Subscribe
-	public void onGameTick(GameTick gameTick)
-	{
-		Player player = client.getLocalPlayer();
-		loadData(player);
-	}
-
-	// TODO: Event for when rolling dice for the monster to be caught!
-	@Subscribe
-	public void onActorDeath(ActorDeath actorDeath)
-	{
-		Actor actor = actorDeath.getActor();
-		NPC deadNpc = (NPC) actor;
-		Player currentPlayer = client.getLocalPlayer();
-
-		// TODO: Ensures that this only triggers if it is the player themselves that kill the mob.
-		// TODO: Needs to be implemented so that it is the player themselves or a party member!
-		if (bosseMonCatchService.playerIsKiller(currentPlayer, deadNpc)) catchNewBosseMon(deadNpc);
-	}
-
-	@Provides
-	BosseMonConfig provideBossDexConfig(ConfigManager configManager)
-	{
-		return configManager.getConfig(BosseMonConfig.class);
+		boolean caughtSuccess = bosseMonCatchService.catchBosseMon(currentPlayerCollection, wildBosseMon, equippedMainHand);
+		if (caughtSuccess) playerCollectionService.persistAllPlayerCollectionData();
 	}
 }

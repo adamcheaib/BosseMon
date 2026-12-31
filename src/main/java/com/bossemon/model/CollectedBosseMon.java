@@ -54,9 +54,24 @@ public class CollectedBosseMon implements BosseMon, Serializable
 		this.attackStyle = attackStyle;
 	}
 
-	// TODO: make a formula for converting to fragments!
-	public int convertToFragments()
+	public int addExperience(int xp)
 	{
-		return 1;
+		int levelsEarned = 0;
+		this.experience += xp;
+
+		while (experience >= nextLevel)
+		{
+			levelUp();
+			levelsEarned++;
+		}
+
+		return levelsEarned;
+	}
+
+	private void levelUp()
+	{
+		experience = experience - nextLevel;
+		nextLevel = (int) ((int) nextLevel * 1.5);
+		level++;
 	}
 }

@@ -2,10 +2,11 @@ package com.bossemon.model;
 
 import com.google.gson.annotations.Expose;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 
-// Active
+@Slf4j
 @Getter
 public class PlayerCollection
 {
@@ -91,6 +92,7 @@ public class PlayerCollection
 			if (cbm.getId() == id) return cbm;
 		}
 
+		log.debug("No CBM with ID " + id + " was found!");
 		return null;
 	}
 

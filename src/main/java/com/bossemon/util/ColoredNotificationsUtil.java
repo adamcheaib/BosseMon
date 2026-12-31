@@ -6,7 +6,7 @@ import net.runelite.client.chat.QueuedMessage;
 
 import java.awt.Color;
 
-public class ColoredNotifications
+public class ColoredNotificationsUtil
 {
 	public static QueuedMessage getColoredMessage(String msg, Color color)
 	{

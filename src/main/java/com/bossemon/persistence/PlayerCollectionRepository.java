@@ -2,7 +2,7 @@ package com.bossemon.persistence;
 
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
-import com.bossemon.util.BossemonJsonHandler;
+import com.bossemon.util.BossemonJsonHandlerUtil;
 import com.google.gson.reflect.TypeToken;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +18,7 @@ public class PlayerCollectionRepository
 	private HashMap<String, PlayerCollection> allPlayersCollections = new HashMap<>();
 
 	private final String FILE_NAME = "/playerCollection.json";
-	private final BossemonJsonHandler bossemonJsonHandler = new BossemonJsonHandler(FILE_NAME);
+	private final BossemonJsonHandlerUtil bossemonJsonHandlerUtil = new BossemonJsonHandlerUtil(FILE_NAME);
 
 	public void readAllPlayerData(String accountHash)
 	{
@@ -30,7 +30,7 @@ public class PlayerCollectionRepository
 			{
 			}.getType();
 
-			allPlayersCollections = bossemonJsonHandler.readJson(type);
+			allPlayersCollections = bossemonJsonHandlerUtil.readJson(type);
 		} catch (Exception e)
 		{
 			throw new RuntimeException(e.getMessage());
@@ -44,7 +44,7 @@ public class PlayerCollectionRepository
 		allPlayersCollections.put(accountHash, newPlayerCollection);
 
 		log.debug("BosseMon: New data created for " + username);
-		saveAllPlayersCollections();
+		persist();
 	}
 
 	public boolean checkIfPlayerExists(String accountHash)
@@ -53,9 +53,9 @@ public class PlayerCollectionRepository
 	}
 
 	// TODO: Persists the user information whilst using the accountHash as key!
-	public void saveAllPlayersCollections()
+	public void persist()
 	{
-		bossemonJsonHandler.writeData(allPlayersCollections);
+		bossemonJsonHandlerUtil.writeData(allPlayersCollections);
 	}
 
 	public PlayerCollection getPlayerCollectionOnHash(String accountHash)

@@ -1,9 +1,8 @@
 package com.bossemon.persistence;
 
 import com.bossemon.config.BosseMonAttackStyles;
-import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.WildBosseMon;
-import com.bossemon.util.BossemonJsonHandler;
+import com.bossemon.util.BossemonJsonHandlerUtil;
 import com.google.gson.reflect.TypeToken;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +17,7 @@ public class BosseMonRepository
 	private HashMap<String, WildBosseMon> allWildBosseMons;
 
 	private final String FILE_NAME = "/bossemons.json";
-	private final BossemonJsonHandler bossemonJsonHandler = new BossemonJsonHandler(FILE_NAME);
+	private final BossemonJsonHandlerUtil bossemonJsonHandlerUtil = new BossemonJsonHandlerUtil(FILE_NAME);
 
 	// TODO: make it fetch from the database/API first. All persistence here will be made remote.
 	public void readAllBosseMonData()
@@ -29,7 +28,7 @@ public class BosseMonRepository
 
 		try
 		{
-			allWildBosseMons = bossemonJsonHandler.readJson(t);
+			allWildBosseMons = bossemonJsonHandlerUtil.readJson(t);
 
 			if (allWildBosseMons == null)
 			{

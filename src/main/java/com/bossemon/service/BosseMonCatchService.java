@@ -1,8 +1,10 @@
 package com.bossemon.service;
 
 import com.bossemon.logic.CatchCalculator;
+import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
 import com.bossemon.model.WildBosseMon;
+import com.bossemon.util.NotificationsPrinterUtil;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Item;
@@ -17,9 +19,8 @@ public class BosseMonCatchService
 {
 	private EquipmentService equipmentService;
 	private CatchCalculator catchCalculator;
-
-	@Inject
-	private EventBus eventBus;
+	private ExperienceConverterService experienceConverterService;
+	private NotificationsPrinterUtil notificationsPrinter;
 
 	// For output
 	@Getter
@@ -28,11 +29,29 @@ public class BosseMonCatchService
 	@Getter
 	double previousChance;
 
-	public BosseMonCatchService(EquipmentService equipmentService)
+	public BosseMonCatchService(EquipmentService equipmentService, NotificationsPrinterUtil notificationsPrinter)
 	{
 		this.equipmentService = equipmentService;
 		this.catchCalculator = new CatchCalculator();
+		this.experienceConverterService = new ExperienceConverterService();
+		this.notificationsPrinter = notificationsPrinter;
 		log.debug("BosseMon: BosseMonCatchService loaded!");
+	}
+
+	public boolean catchBosseMon(PlayerCollection playerCollection, WildBosseMon wildBosseMon, Item equippedMainHand)
+	{
+		boolean caughtSuccess = attemptCatch(wildBosseMon, equippedMainHand);
+
+		if (caughtSuccess)
+		{
+			notificationsPrinter.printSuccessRoll();
+			bosseMonCaught(playerCollection, wildBosseMon);
+		} else
+		{
+			notificationsPrinter.printFailedRoll();
+		}
+
+		return caughtSuccess;
 	}
 
 	public boolean attemptCatch(WildBosseMon wildBosseMon, Item equippedMainHand)
@@ -41,10 +60,40 @@ public class BosseMonCatchService
 		int roll = catchCalculator.roll();
 		double chance = catchCalculator.calculateChance(wildBosseMon.getCombatLevel(), weaponModifier);
 
-		previousRoll = roll;
-		previousChance = chance;
+		notificationsPrinter.printRoll(roll, chance);
 
 		return chance >= roll;
+	}
+
+	private void bosseMonCaught(PlayerCollection playerCollection, WildBosseMon wildBosseMon)
+	{
+		boolean bosseMonInCollection = playerCollection.checkIfBosseMonInCollection(wildBosseMon) != null;
+
+		if (!bosseMonInCollection)
+		{
+			CollectedBosseMon newCollectedBosseMon = new CollectedBosseMon(wildBosseMon, 1, 0, 100);
+			playerCollection.addBosseMonToCollection(newCollectedBosseMon);
+			notificationsPrinter.printCaught(wildBosseMon.getName());
+		}
+
+		else
+		{
+			notificationsPrinter.printAlreadyInCollection(wildBosseMon.getName());
+			onCaughtAlreadyInCollection(playerCollection, wildBosseMon);
+		}
+	}
+
+	public void onCaughtAlreadyInCollection(PlayerCollection playerCollection, WildBosseMon wildBosseMon)
+	{
+		CollectedBosseMon collectedBosseMon = playerCollection.getBosseMon(wildBosseMon.getId());
+
+		int experienceGained = experienceConverterService.convertToExperience(collectedBosseMon);
+		int totalLevelsEarned = collectedBosseMon.addExperience(experienceGained);
+
+		notificationsPrinter.printExperienceEarned(wildBosseMon.getName(), experienceGained);
+		if (totalLevelsEarned != 0) notificationsPrinter.printLevelUp(wildBosseMon.getName(), totalLevelsEarned);
+		// TODO: add fragments logic here as well!
+
 	}
 
 	public boolean playerIsKiller(Player player, NPC npc)

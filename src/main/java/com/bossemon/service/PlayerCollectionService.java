@@ -59,9 +59,9 @@ public class PlayerCollectionService
 		return playerCollectionRepository.checkIfPlayerExists(accountHash);
 	}
 
-	public void saveAllPlayersCollections()
+	public void persistAllPlayerCollectionData()
 	{
-		playerCollectionRepository.saveAllPlayersCollections();
+		playerCollectionRepository.persist();
 	}
 
 
