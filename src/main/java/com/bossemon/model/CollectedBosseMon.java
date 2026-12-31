@@ -35,6 +35,7 @@ public class CollectedBosseMon implements BosseMon, Serializable
 	public CollectedBosseMon(WildBosseMon wildBosseMon, int level, int experience, int nextLevel)
 	{
 		this.id = wildBosseMon.getId();
+		this.name = wildBosseMon.getName();
 		this.level = level;
 		this.experience = experience;
 		this.nextLevel = nextLevel;

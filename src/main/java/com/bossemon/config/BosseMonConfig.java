@@ -8,38 +8,12 @@ import net.runelite.client.config.ConfigItem;
 public interface BosseMonConfig extends Config
 {
 	@ConfigItem(
-			keyName = "greeting",
-			name = "Welcome Greeting",
-			description = "The message to show to the user when they login"
+			keyName="delay",
+			name="Instant roll feedback",
+			description = "Enable or disable the thrill of a roll by getting the feedback instantly after a kill"
 	)
-	default String greeting()
+	default boolean enableRollDelay()
 	{
-		return "Motherfucker!";
-	}
-
-	@ConfigItem(
-			keyName = "akosdskad",
-			name = "QWUQEUQWE",
-			description = "aoskdaoskd"
-	)
-	default String hoho()
-	{
-		return "HOHO NIQ";
-	}
-
-	@ConfigItem(keyName = "qwe", name = "nada", description = "nada")
-	default String msgAlreadyInCollection(String name)
-	{
-		return "§4You already have " + name + " in your collection!";
-	}
-
-	default String msgYouCaught(String name)
-	{
-		return "§2" + name + " has been added to your collection!";
-	}
-
-	default String msgYouFailed(String name)
-	{
-		return "§cYou failed to catch " + name + "!";
+		return true;
 	}
 }

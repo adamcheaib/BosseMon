@@ -24,7 +24,7 @@ public class PlayerCollectionRepository
 	{
 		try
 		{
-			log.debug("Loading all player collections!");
+			log.debug("BosseMon: Loading all player collections!");
 
 			Type type = new TypeToken<HashMap<String, PlayerCollection>>()
 			{
@@ -43,7 +43,7 @@ public class PlayerCollectionRepository
 		PlayerCollection newPlayerCollection = new PlayerCollection(username, emptyCollection);
 		allPlayersCollections.put(accountHash, newPlayerCollection);
 
-		log.debug("New data created for " + username);
+		log.debug("BosseMon: New data created for " + username);
 		saveAllPlayersCollections();
 	}
 

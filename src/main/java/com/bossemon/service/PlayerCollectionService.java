@@ -26,20 +26,18 @@ public class PlayerCollectionService
 
 	/**
 	 * Returns false if the bossemon is already in collection. */
-	public boolean addBossemonToPlayerCollection(PlayerCollection playerCollection, CollectedBosseMon bosseMon)
+	public void addBossemonToPlayerCollection(PlayerCollection playerCollection, CollectedBosseMon bosseMon)
 	{
-		if (playerCollection.getBosseMon(bosseMon.getId()) == null)
-		{
 			log.debug("New BosseMon was added!");
 			playerCollection.addBosseMonToCollection(bosseMon);
-			return true;
-		} else
-		{
-			return false;
-		}
 	}
 
-	public boolean checkIfPlayerHasBosseMon(PlayerCollection playerCollection, WildBosseMon wildBosseMon)
+	public void addFragmentsToPlayerCollection(PlayerCollection playerCollection, int amount)
+	{
+		playerCollection.addToFragments(amount);
+	}
+
+	public boolean bosseMonAlreadyInCollection(PlayerCollection playerCollection, WildBosseMon wildBosseMon)
 	{
 		return playerCollection.checkIfBosseMonInCollection(wildBosseMon) != null;
 	}

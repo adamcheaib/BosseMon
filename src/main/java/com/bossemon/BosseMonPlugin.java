@@ -1,25 +1,28 @@
 package com.bossemon;
 
 import com.bossemon.config.BosseMonConfig;
-import com.bossemon.config.NotificationMessages;
 import com.bossemon.logic.CatchCalculator;
-import com.bossemon.logic.CatchingManager;
+import com.bossemon.service.ExperienceConverterService;
+import com.bossemon.service.FragmentConverterService;
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
 import com.bossemon.model.WildBosseMon;
 import com.bossemon.overlay.BosseMonOverlay;
+import com.bossemon.service.BosseMonCatchService;
 import com.bossemon.service.BossemonService;
+import com.bossemon.service.EquipmentService;
 import com.bossemon.service.PlayerCollectionService;
-import com.bossemon.util.ColoredNotifications;
+import com.bossemon.util.NotificationsPrinter;
 import com.google.inject.Provides;
 
 import javax.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.events.*;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.client.chat.ChatMessageManager;
-import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -27,7 +30,6 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
-import java.awt.*;
 import java.util.ArrayList;
 
 @Slf4j
@@ -60,15 +62,23 @@ public class BosseMonPlugin extends Plugin
 	@Inject
 	private PlayerCollectionService playerCollectionService;
 
-	@Inject
+	private EquipmentService equipmentService;
+
+	private BosseMonCatchService bosseMonCatchService;
+
+	// TODO: potentially remove from here
 	private CatchCalculator catchCalculator;
+
+	private FragmentConverterService fragmentConverterService;
+
+	private ExperienceConverterService experienceConverterService;
+
+	private NotificationsPrinter notificationsPrinter;
 
 	private Player player;
 
 	// TODO: use this for persisting data in the database/JSON file.
 	private long accountHash;
-
-	private CatchingManager catchingManager;
 
 	@Override
 	protected void startUp() throws Exception
@@ -117,83 +127,70 @@ public class BosseMonPlugin extends Plugin
 		}
 	}
 
-	public boolean checkIfPlayerIsKiller(Player player, NPC npc)
+	public void addBosseMonToPlayerCollection(PlayerCollection playerCollection, CollectedBosseMon newCollectedBosseMon)
 	{
-		boolean playerIsKiller = npc.getInteracting() == player;
-		if (playerIsKiller) log.debug(this.player.getName() + " killed and is attempting to catch " + npc.getName());
-		return playerIsKiller;
+		playerCollectionService.addBossemonToPlayerCollection(playerCollection, newCollectedBosseMon);
+		notificationsPrinter.printCaught(newCollectedBosseMon.getName());
+		playerCollectionService.saveAllPlayersCollections();
 	}
 
-	public void checkIfNewBosseMon(NPC deadNpc)
+	public void catchNewBosseMon(NPC deadNpc)
 	{
 		String accountHashStr = String.valueOf(accountHash);
 		PlayerCollection currentPlayerCollection = playerCollectionService.getPlayerCollectionOnHash(accountHashStr);
 
 		String actorName = deadNpc.getName();
-		WildBosseMon bossemon = bossemonService.getBosseMonOnName(actorName);
-		bossemon.setCombatLevel(deadNpc.getCombatLevel());
+		WildBosseMon wildBosseMon = bossemonService.getBosseMonOnName(actorName);
+		wildBosseMon.setCombatLevel(deadNpc.getCombatLevel());
 
-		if (bossemon == null)
+		if (wildBosseMon == null)
 		{
 			log.debug("Entity is not a valid bossemon");
 			return;
 		}
 
-		if (catchingManager.tryCatchBosseMon(bossemon))
+		ItemContainer equippedGear = client.getItemContainer(InventoryID.EQUIPMENT);
+		Item equippedMainHand = equippedGear.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+
+		boolean bosseMonCaught = bosseMonCatchService.attemptCatch(wildBosseMon, equippedMainHand);
+		notificationsPrinter.printRoll(bosseMonCatchService.getPreviousRoll(), bosseMonCatchService.getPreviousChance());
+
+		// TODO: move this to BosseMonCatchService
+		// TODO: make to fire the event of onBosseMonCaught
+		if (bosseMonCaught)
 		{
-			QueuedMessage notificationSuccessRoll = ColoredNotifications.printColoredMessage
-					(
-							NotificationMessages.ROLL_SUCCESS.getMsg(),
-							NotificationMessages.ROLL_SUCCESS.getColor()
-					);
+			notificationsPrinter.printSuccessRoll();
+			boolean bosseMonInCollection = playerCollectionService.bosseMonAlreadyInCollection(currentPlayerCollection, wildBosseMon);
 
-			chatMessageManager.queue(notificationSuccessRoll);
-
-			boolean playerAlreadyHasBosseMon = playerCollectionService.checkIfPlayerHasBosseMon(currentPlayerCollection, bossemon);
-
-			if (!playerAlreadyHasBosseMon)
+			if (!bosseMonInCollection)
 			{
-				CollectedBosseMon newBosseMon = new CollectedBosseMon(bossemon, 1, 0, 100);
-				playerCollectionService.addBossemonToPlayerCollection(currentPlayerCollection, newBosseMon);
-
-				QueuedMessage notificationCaught = ColoredNotifications.printColoredMessage
-						(
-								NotificationMessages.YOU_CAUGHT.getFormattedMsg(bossemon.getName()),
-								NotificationMessages.YOU_CAUGHT.getColor()
-						);
-
-				chatMessageManager.queue(notificationCaught);
-				playerCollectionService.saveAllPlayersCollections();
+				CollectedBosseMon newCollectedBosseMon = new CollectedBosseMon(wildBosseMon, 1, 0, 100);
+				addBosseMonToPlayerCollection(currentPlayerCollection, newCollectedBosseMon);
 			}
 			else
 			{
-				QueuedMessage notificationAlreadyInCollection = ColoredNotifications.printColoredMessage
-						(
-								NotificationMessages.ALREADY_IN_COLLECTION.getFormattedMsg(bossemon.getName()),
-								NotificationMessages.ALREADY_IN_COLLECTION.getColor()
-						);
-
-				chatMessageManager.queue(notificationAlreadyInCollection);
+				notificationsPrinter.printAlreadyInCollection(wildBosseMon.getName());
 				// TODO: add fragmentation logic here.
 			}
 		}
 		else
 		{
-			QueuedMessage failedRoll = ColoredNotifications.printColoredMessage(
-					NotificationMessages.ROLL_FAILED.getMsg(),
-					NotificationMessages.ROLL_FAILED.getColor()
-			);
-			chatMessageManager.queue(failedRoll);
+			notificationsPrinter.printFailedRoll();
 		}
 	}
+
 
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged gameStateChanged)
 	{
 		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
 		{
+			log.debug("===== BosseMon Starting! ======");
 			this.accountHash = client.getAccountHash();
-			this.catchingManager = new CatchingManager(client, itemManager);
+			this.equipmentService = new EquipmentService(itemManager);
+			this.bosseMonCatchService = new BosseMonCatchService(equipmentService);
+			this.notificationsPrinter = new NotificationsPrinter(chatMessageManager);
+
 		}
 	}
 
@@ -214,7 +211,7 @@ public class BosseMonPlugin extends Plugin
 
 		// TODO: Ensures that this only triggers if it is the player themselves that kill the mob.
 		// TODO: Needs to be implemented so that it is the player themselves or a party member!
-		if (checkIfPlayerIsKiller(currentPlayer, deadNpc)) checkIfNewBosseMon(deadNpc);
+		if (bosseMonCatchService.playerIsKiller(currentPlayer, deadNpc)) catchNewBosseMon(deadNpc);
 	}
 
 	@Provides

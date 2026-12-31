@@ -16,11 +16,11 @@ public class BosseMonRepository
 {
 	@Getter
 	private HashMap<String, WildBosseMon> allWildBosseMons;
-	private HashMap<String, CollectedBosseMon> collectedBosseMons;
 
 	private final String FILE_NAME = "/bossemons.json";
 	private final BossemonJsonHandler bossemonJsonHandler = new BossemonJsonHandler(FILE_NAME);
 
+	// TODO: make it fetch from the database/API first. All persistence here will be made remote.
 	public void readAllBosseMonData()
 	{
 		Type t = new TypeToken<HashMap<String, WildBosseMon>>()

@@ -2,7 +2,6 @@ package com.bossemon.model;
 
 import com.bossemon.config.BosseMonAttackStyles;
 import com.google.gson.annotations.Expose;
-import com.google.gson.annotations.SerializedName;
 import lombok.Getter;
 import lombok.Setter;
 
