@@ -1,6 +1,6 @@
 package com.bossemon.service;
 
-import com.bossemon.config.BosseMonAttackStyles;
+import com.bossemon.util.BosseMonWeaknesses;
 import com.bossemon.config.CatchChanceModifiers;
 import com.bossemon.model.WildBosseMon;
 import lombok.extern.slf4j.Slf4j;
@@ -34,19 +34,20 @@ public class EquipmentService
 			return weaponModifier;
 		}
 
-		BosseMonAttackStyles attackStyle = getMainWeaponAttackStyle(equippedMainHand);
-		if (attackStyle != null && attackStyle == wildBosseMon.getWeakness()) weaponModifier = CatchChanceModifiers.WEAKNESS_MODIFIER.getModifierAmount();
+		BosseMonWeaknesses attackStyle = getMainWeaponAttackStyle(equippedMainHand);
+		if (attackStyle != null && attackStyle == wildBosseMon.getWeakness())
+			weaponModifier = CatchChanceModifiers.WEAKNESS_MODIFIER.getModifierAmount();
 
 		return weaponModifier;
 	}
 
-	private BosseMonAttackStyles getMainWeaponAttackStyle(Item equippedMainHand)
+	private BosseMonWeaknesses getMainWeaponAttackStyle(Item equippedMainHand)
 	{
 		try
 		{
 			ItemStats itemStats = itemManager.getItemStats(equippedMainHand.getId());
 			ItemEquipmentStats equipmentStats = itemStats.getEquipment();
-			HashMap<BosseMonAttackStyles, Integer> weaponAttackStats = new HashMap<>();
+			HashMap<BosseMonWeaknesses, Integer> weaponAttackStats = new HashMap<>();
 
 			int crushPwr = equipmentStats.getAcrush();
 			int magicPwr = equipmentStats.getAmagic();
@@ -54,15 +55,15 @@ public class EquipmentService
 			int slashPwr = equipmentStats.getAslash();
 			int stabPwr = equipmentStats.getAstab();
 
-			weaponAttackStats.put(BosseMonAttackStyles.CRUSH, crushPwr);
-			weaponAttackStats.put(BosseMonAttackStyles.MAGIC, magicPwr);
-			weaponAttackStats.put(BosseMonAttackStyles.RANGED, rangePwr);
-			weaponAttackStats.put(BosseMonAttackStyles.SLASH, slashPwr);
-			weaponAttackStats.put(BosseMonAttackStyles.STAB, stabPwr);
+			weaponAttackStats.put(BosseMonWeaknesses.CRUSH, crushPwr);
+			weaponAttackStats.put(BosseMonWeaknesses.MAGIC, magicPwr);
+			weaponAttackStats.put(BosseMonWeaknesses.RANGED, rangePwr);
+			weaponAttackStats.put(BosseMonWeaknesses.SLASH, slashPwr);
+			weaponAttackStats.put(BosseMonWeaknesses.STAB, stabPwr);
 
-			BosseMonAttackStyles highestStat = BosseMonAttackStyles.CRUSH;
+			BosseMonWeaknesses highestStat = BosseMonWeaknesses.CRUSH;
 
-			for (BosseMonAttackStyles attackStyle : weaponAttackStats.keySet())
+			for (BosseMonWeaknesses attackStyle : weaponAttackStats.keySet())
 			{
 				if (weaponAttackStats.get(attackStyle) > weaponAttackStats.get(highestStat)) highestStat = attackStyle;
 			}

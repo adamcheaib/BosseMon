@@ -3,7 +3,7 @@ package com.bossemon.service;
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;
 import com.bossemon.model.WildBosseMon;
-import com.bossemon.persistence.PlayerCollectionRepository;
+import com.bossemon.repository.PlayerCollectionRepository;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.inject.Inject;
@@ -54,7 +54,7 @@ public class PlayerCollectionService
 		playerCollectionRepository.createNewUserData(accountHash, username);
 	}
 
-	public boolean checkIfPlayerDataExists(String accountHash)
+	public boolean playerDataExists(String accountHash)
 	{
 		return playerCollectionRepository.checkIfPlayerExists(accountHash);
 	}

@@ -2,7 +2,7 @@ package com.bossemon.config;
 
 import lombok.Getter;
 
-import java.awt.*;
+import java.awt.Color;
 
 public enum CustomColors
 {

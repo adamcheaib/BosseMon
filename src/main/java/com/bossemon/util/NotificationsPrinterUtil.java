@@ -2,6 +2,8 @@ package com.bossemon.util;
 
 import com.bossemon.config.NotificationMessages;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
+import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 
@@ -19,9 +21,15 @@ public class NotificationsPrinterUtil
 		this.chatMessageManager = chatMessageManager;
 	}
 
+	private QueuedMessage generateColoredQueuedMsg(String msg, Color color)
+	{
+		String formattedMsg = new ChatMessageBuilder().append(color, msg).build();
+		return QueuedMessage.builder().type(ChatMessageType.GAMEMESSAGE).runeLiteFormattedMessage(formattedMsg).build();
+	}
+
 	public void printSuccessRoll()
 	{
-		QueuedMessage notificationSuccessRoll = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationSuccessRoll = generateColoredQueuedMsg
 				(
 						NotificationMessages.ROLL_SUCCESS.getMsg(),
 						NotificationMessages.ROLL_SUCCESS.getColor()
@@ -32,7 +40,7 @@ public class NotificationsPrinterUtil
 
 	public void printFailedRoll()
 	{
-		QueuedMessage notificationFailedRoll = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationFailedRoll = generateColoredQueuedMsg
 				(
 						NotificationMessages.ROLL_FAILED.getMsg(),
 						NotificationMessages.ROLL_FAILED.getColor()
@@ -43,7 +51,7 @@ public class NotificationsPrinterUtil
 
 	public void printCaught(String msg)
 	{
-		QueuedMessage notificationCaught = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationCaught = generateColoredQueuedMsg
 				(
 						NotificationMessages.YOU_CAUGHT.getFormattedMsg(msg),
 						NotificationMessages.YOU_CAUGHT.getColor()
@@ -54,7 +62,7 @@ public class NotificationsPrinterUtil
 
 	public void printAlreadyInCollection(String msg)
 	{
-		QueuedMessage notificationAlreadyInCollection = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationAlreadyInCollection = generateColoredQueuedMsg
 				(
 						NotificationMessages.ALREADY_IN_COLLECTION.getFormattedMsg(msg),
 						NotificationMessages.ALREADY_IN_COLLECTION.getColor()
@@ -69,7 +77,7 @@ public class NotificationsPrinterUtil
 
 		Color color = chance >= roll ? NotificationMessages.ROLL_SUCCESS.getColor() : NotificationMessages.ROLL_FAILED.getColor();
 
-		QueuedMessage notificationAlreadyInCollection = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationAlreadyInCollection = generateColoredQueuedMsg
 				(
 						NotificationMessages.ROLL_OUTPUT.getFormattedMsg(rollStr),
 						color
@@ -80,7 +88,7 @@ public class NotificationsPrinterUtil
 
 	public void printExperienceEarned(String name, int experienceGained)
 	{
-		QueuedMessage notificationAlreadyInCollection = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationAlreadyInCollection = generateColoredQueuedMsg
 				(
 						NotificationMessages.EXPERIENCE_EARNED.getFormattedMsg(name, String.valueOf(experienceGained)),
 						NotificationMessages.EXPERIENCE_EARNED.getColor()
@@ -91,12 +99,23 @@ public class NotificationsPrinterUtil
 
 	public void printLevelUp(String name, int levelsEarned)
 	{
-		QueuedMessage notificationAlreadyInCollection = ColoredNotificationsUtil.getColoredMessage
+		QueuedMessage notificationAlreadyInCollection = generateColoredQueuedMsg
 				(
 						NotificationMessages.LEVEL_EARNED.getFormattedMsg(name, String.valueOf(levelsEarned)),
 						NotificationMessages.LEVEL_EARNED.getColor()
 				);
 
 		chatMessageManager.queue(notificationAlreadyInCollection);
+	}
+
+	public void printFragmentsAdded(int amount)
+	{
+		QueuedMessage notificationFragmentsEarned = generateColoredQueuedMsg
+				(
+						NotificationMessages.FRAGMENTS_EARNED.getFormattedMsg(String.valueOf(amount)),
+						NotificationMessages.FRAGMENTS_EARNED.getColor()
+				);
+
+		chatMessageManager.queue(notificationFragmentsEarned);
 	}
 }

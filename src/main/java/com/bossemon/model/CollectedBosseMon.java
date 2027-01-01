@@ -1,6 +1,6 @@
 package com.bossemon.model;
 
-import com.bossemon.config.BosseMonAttackStyles;
+import com.bossemon.util.BosseMonWeaknesses;
 import com.google.gson.annotations.Expose;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,10 +18,10 @@ public class CollectedBosseMon implements BosseMon, Serializable
 	private String name;
 
 	@Setter
-	private BosseMonAttackStyles weakness;
+	private BosseMonWeaknesses weakness;
 
 	@Setter
-	private BosseMonAttackStyles attackStyle;
+	private BosseMonWeaknesses attackStyle;
 
 	@Expose
 	private int level = 1;
@@ -43,7 +43,7 @@ public class CollectedBosseMon implements BosseMon, Serializable
 		this.attackStyle = wildBosseMon.getAttackStyle();
 	}
 
-	public CollectedBosseMon(int id, String name, int level, int experience, int nextLevel, BosseMonAttackStyles weakness, BosseMonAttackStyles attackStyle)
+	public CollectedBosseMon(int id, String name, int level, int experience, int nextLevel, BosseMonWeaknesses weakness, BosseMonWeaknesses attackStyle)
 	{
 		this.id = id;
 		this.name = name;

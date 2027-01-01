@@ -13,7 +13,8 @@ public enum NotificationMessages
 	ROLL_FAILED("BosseMon: Your roll failed!", CustomColors.RED.getColor()),
 	ROLL_OUTPUT("BosseMon: You rolled []", Color.BLACK),
 	EXPERIENCE_EARNED("BosseMon: [] gained () XP!", CustomColors.GREEN.getColor()),
-	LEVEL_EARNED("BosseMon: [] earned () level(s)!", CustomColors.GREEN.getColor());
+	LEVEL_EARNED("BosseMon: [] earned () level(s)!", CustomColors.GREEN.getColor()),
+	FRAGMENTS_EARNED("BosseMon: you gained [] fragments!", CustomColors.GREEN.getColor());
 
 	@Getter
 	private String msg;

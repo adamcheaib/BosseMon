@@ -138,7 +138,7 @@ public class BosseMonPlugin extends Plugin
 			this.player = player;
 			playerCollectionService.populate(accountHashStr);
 
-			if (playerCollectionService.checkIfPlayerDataExists(accountHashStr))
+			if (playerCollectionService.playerDataExists(accountHashStr))
 			{
 
 				ArrayList<CollectedBosseMon> currentPlayerCollection = playerCollectionService

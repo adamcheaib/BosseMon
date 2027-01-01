@@ -1,6 +1,6 @@
-package com.bossemon.config;
+package com.bossemon.util;
 
-public enum BosseMonAttackStyles
+public enum BosseMonWeaknesses
 {
 	STAB("Melee"),
 	SLASH("Melee"),
@@ -10,7 +10,7 @@ public enum BosseMonAttackStyles
 
 	private String category;
 
-	BosseMonAttackStyles(String category)
+	BosseMonWeaknesses(String category)
 	{
 		this.category = category;
 	}

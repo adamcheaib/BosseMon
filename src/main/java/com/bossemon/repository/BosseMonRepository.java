@@ -1,6 +1,6 @@
-package com.bossemon.persistence;
+package com.bossemon.repository;
 
-import com.bossemon.config.BosseMonAttackStyles;
+import com.bossemon.util.BosseMonWeaknesses;
 import com.bossemon.model.WildBosseMon;
 import com.bossemon.util.BossemonJsonHandlerUtil;
 import com.google.gson.reflect.TypeToken;
@@ -48,12 +48,12 @@ public class BosseMonRepository
 		return allWildBosseMons.get(name);
 	}
 
-	public BosseMonAttackStyles getBosseMonWeakness(String name)
+	public BosseMonWeaknesses getBosseMonWeakness(String name)
 	{
 		return allWildBosseMons.get(name).getWeakness();
 	}
 
-	public BosseMonAttackStyles getBosseMonAttackStyle(String name)
+	public BosseMonWeaknesses getBosseMonAttackStyle(String name)
 	{
 		return allWildBosseMons.get(name).getAttackStyle();
 	}

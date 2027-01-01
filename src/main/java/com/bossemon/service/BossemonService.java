@@ -1,8 +1,8 @@
 package com.bossemon.service;
 
 import com.bossemon.model.WildBosseMon;
-import com.bossemon.config.BosseMonAttackStyles;
-import com.bossemon.persistence.BosseMonRepository;
+import com.bossemon.util.BosseMonWeaknesses;
+import com.bossemon.repository.BosseMonRepository;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.inject.Inject;
@@ -25,12 +25,12 @@ public class BossemonService
 		return bosseMonRepository.getBosseMonOnName(name);
 	}
 
-	public BosseMonAttackStyles getBosseMonWeakness(String name)
+	public BosseMonWeaknesses getBosseMonWeakness(String name)
 	{
 		return bosseMonRepository.getBosseMonOnName(name).getWeakness();
 	}
 
-	public BosseMonAttackStyles getBosseMonAttackStyle(String name)
+	public BosseMonWeaknesses getBosseMonAttackStyle(String name)
 	{
 		return bosseMonRepository.getBosseMonOnName(name).getAttackStyle();
 	}

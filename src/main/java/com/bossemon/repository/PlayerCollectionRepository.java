@@ -1,4 +1,4 @@
-package com.bossemon.persistence;
+package com.bossemon.repository;
 
 import com.bossemon.model.CollectedBosseMon;
 import com.bossemon.model.PlayerCollection;

@@ -20,6 +20,7 @@ public class BosseMonCatchService
 	private EquipmentService equipmentService;
 	private CatchCalculator catchCalculator;
 	private ExperienceConverterService experienceConverterService;
+	private FragmentConverterService fragmentConverterService;
 	private NotificationsPrinterUtil notificationsPrinter;
 
 	// For output
@@ -34,6 +35,7 @@ public class BosseMonCatchService
 		this.equipmentService = equipmentService;
 		this.catchCalculator = new CatchCalculator();
 		this.experienceConverterService = new ExperienceConverterService();
+		this.fragmentConverterService = new FragmentConverterService();
 		this.notificationsPrinter = notificationsPrinter;
 		log.debug("BosseMon: BosseMonCatchService loaded!");
 	}
@@ -92,6 +94,10 @@ public class BosseMonCatchService
 
 		notificationsPrinter.printExperienceEarned(wildBosseMon.getName(), experienceGained);
 		if (totalLevelsEarned != 0) notificationsPrinter.printLevelUp(wildBosseMon.getName(), totalLevelsEarned);
+		int fragments = fragmentConverterService.convertToFragments(collectedBosseMon);
+		playerCollection.addToFragments(fragments);
+		notificationsPrinter.printFragmentsAdded(fragments);
+
 		// TODO: add fragments logic here as well!
 
 	}
